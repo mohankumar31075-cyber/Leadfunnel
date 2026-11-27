@@ -1,7 +1,9 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Search, Users, Building2, Mail, Settings, Zap, BarChart3, PhoneCall, Database, HelpCircle } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Search, Users, Building2, Mail, Settings, Zap, BarChart3, PhoneCall, Database, HelpCircle, LogOut } from "lucide-react";
+import { createClient, isAuthConfigured } from "@/lib/supabase-client";
 
 const nav = [
   { href: "/", label: "Search", icon: Search },
@@ -13,6 +15,33 @@ const nav = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+
+  useEffect(() => {
+    const load = async () => {
+      if (isAuthConfigured()) {
+        const supabase = createClient();
+        const { data: { user } } = await supabase!.auth.getUser();
+        if (user) setUser({ name: user.user_metadata?.full_name || user.email?.split("@")[0] || "User", email: user.email || "" });
+      } else {
+        const demo = localStorage.getItem("lf_demo_user");
+        if (demo) { const d = JSON.parse(demo); setUser({ name: d.name || "Demo User", email: d.email || "" }); }
+      }
+    };
+    load();
+  }, []);
+
+  const handleLogout = async () => {
+    if (isAuthConfigured()) {
+      const supabase = createClient();
+      await supabase!.auth.signOut();
+    }
+    localStorage.removeItem("lf_demo_user");
+    router.push("/login");
+    router.refresh();
+  };
+
   return (
     <aside className="w-60 shrink-0 border-r border-slate-200 bg-white flex flex-col h-screen sticky top-0">
       <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
@@ -34,7 +63,6 @@ export default function Sidebar() {
               className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${active ? "bg-[#0f1b3d] text-white" : "text-slate-600 hover:bg-slate-100"}`}>
               <item.icon className="w-4 h-4" />
               {item.label}
-              {item.label === "Contacts" && <span className="ml-auto text-[11px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full">12</span>}
             </Link>
           );
         })}
@@ -55,11 +83,16 @@ export default function Sidebar() {
           <button className="mt-3 w-full bg-white text-[#0f1b3d] text-xs font-semibold py-2 rounded-lg">Upgrade plan</button>
         </div>
         <div className="flex items-center gap-2 mt-3 px-1">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold">M</div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">Mohan Kumar</p>
-            <p className="text-xs text-slate-400 truncate">mohan@leadfunnel.io</p>
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
+            {user ? user.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() : "?"}
           </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate">{user?.name || "Guest"}</p>
+            <p className="text-xs text-slate-400 truncate">{user?.email || "Not logged in"}</p>
+          </div>
+          <button onClick={handleLogout} title="Log out" className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-red-600">
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </aside>

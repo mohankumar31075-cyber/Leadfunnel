@@ -92,3 +92,22 @@ Full reference in-app at **Settings & APIs** (`/settings`).
 ## Tech Stack
 
 Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Supabase (Postgres) · Lucide icons
+
+## New in this update
+
+### Auth (Apollo-style login)
+- `/login` — email/password, magic link, Google OAuth, SSO placeholder (Supabase Auth)
+- `/signup` — creates account + profile with 100 free credits (auto-trigger in `schema.sql`)
+- `src/middleware.ts` — protects all routes when Supabase is configured; demo mode bypasses
+- Demo mode: without Supabase keys, any email/password logs you in via localStorage
+
+### CSV Export
+- Search page → **Export CSV** (current results)
+- Contacts table → select rows → **Export CSV** (selected only)
+- Server API: `GET /api/export?type=contacts|companies&status=saved&q=...` → downloadable CSV
+
+### Email Sequences Sending
+- Sequences page → expand a sequence → **Enroll all saved contacts** → **Send step**
+- `POST /api/sequences/enroll` — add contacts to a sequence
+- `POST /api/sequences/send` — renders `{{first_name}}`/`{{company}}` per contact, advances steps, marks contacts `contacted`, logs to `email_logs`
+- To send real emails: add `RESEND_API_KEY` and uncomment the Resend call in `src/app/api/sequences/send/route.ts`

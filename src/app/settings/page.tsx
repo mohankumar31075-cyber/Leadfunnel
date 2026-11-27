@@ -12,6 +12,9 @@ const apiEndpoints = [
   { method: "POST", path: "/api/contacts", desc: "Save customer details to Supabase (upsert by apollo_id)", params: "full contact JSON" },
   { method: "GET", path: "/api/companies", desc: "List companies from Supabase", params: "q" },
   { method: "GET", path: "/api/sequences", desc: "List outreach sequences", params: "—" },
+  { method: "POST", path: "/api/sequences/enroll", desc: "Enroll contacts into a sequence", params: "{ sequence_id, contact_ids[] }" },
+  { method: "POST", path: "/api/sequences/send", desc: "Send next email step to enrolled contacts (renders {{first_name}}, {{company}})", params: "{ sequence_id }" },
+  { method: "GET", path: "/api/export?type=contacts", desc: "Download contacts/companies as CSV", params: "type, status, q" },
   { method: "POST", path: "/api/credits", desc: "Deduct credits on email/phone reveal", params: "{ action, amount, contact_id }" },
 ];
 

@@ -5,7 +5,8 @@ import FilterPanel, { type FilterState } from "@/components/FilterPanel";
 import ContactTable from "@/components/ContactTable";
 import ContactDrawer from "@/components/ContactDrawer";
 import type { Contact } from "@/lib/types";
-import { Users, Building2, Zap, TrendingUp, Loader2, Database, Wifi } from "lucide-react";
+import { Users, Building2, Zap, TrendingUp, Loader2, Database, Wifi, Download } from "lucide-react";
+import { contactsToCsv, downloadCsv } from "@/lib/csv";
 
 export default function SearchPage() {
   const [query, setQuery] = useState("");
@@ -92,7 +93,12 @@ export default function SearchPage() {
                 <span className="flex items-center gap-1"><Wifi className="w-3 h-3" /> API: <code>/api/apollo/people/search</code></span>
               </p>
             </div>
-            <span className="text-xs text-slate-400">{total} results</span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-slate-400">{total} results</span>
+              <button onClick={() => downloadCsv(`search-results-${new Date().toISOString().slice(0, 10)}.csv`, contactsToCsv(contacts))} className="border border-slate-200 bg-white text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 hover:bg-slate-50">
+                <Download className="w-3.5 h-3.5" /> Export CSV
+              </button>
+            </div>
           </div>
 
           {loading ? (

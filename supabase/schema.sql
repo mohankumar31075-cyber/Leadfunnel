@@ -187,3 +187,37 @@ values
   ('Arjun', 'Reddy', 'Senior Product Manager', 'senior', 'Product', 'arjun.reddy@flipkart.com', 'guessed', '+91 90080 11223', 'https://linkedin.com/in/arjunreddy', 'Bengaluru, Karnataka, India', 'Bengaluru', 'India', 'Flipkart', 'flipkart.com', 'Retail', 'new', 'apollo_search'),
   ('Sarah', 'Chen', 'VP Engineering', 'vp', 'Engineering', 'sarah.chen@stripe.com', 'verified', '+1 415 555 0132', 'https://linkedin.com/in/sarahchen', 'San Francisco, California, United States', 'San Francisco', 'United States', 'Stripe', 'stripe.com', 'Financial Services', 'saved', 'apollo_search')
 on conflict do nothing;
+
+-- ============================================================
+-- 9. EMAIL LOGS (sequence sends) — added for sequence sending
+-- ============================================================
+create table if not exists public.email_logs (
+  id uuid primary key default gen_random_uuid(),
+  enrollment_id uuid references public.sequence_enrollments(id) on delete set null,
+  contact_id uuid references public.contacts(id) on delete set null,
+  sequence_id uuid references public.sequences(id) on delete set null,
+  step int default 0,
+  subject text,
+  body text,
+  status text default 'sent',  -- sent | failed | bounced
+  provider_message_id text,
+  created_at timestamptz default now()
+);
+alter table public.email_logs enable row level security;
+create policy "allow all for anon" on public.email_logs for all using (true) with check (true);
+
+-- Auto-create profile on signup (Supabase Auth)
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, email, full_name, credits)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email,'@',1)), 100)
+  on conflict (id) do nothing;
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();

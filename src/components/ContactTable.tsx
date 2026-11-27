@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import type { Contact } from "@/lib/types";
-import { Eye, Plus, Globe, MapPin, Check, Loader2 } from "lucide-react";
+import { Eye, Plus, Globe, MapPin, Check, Loader2, Download, MailPlus } from "lucide-react";
+import { contactsToCsv, downloadCsv } from "@/lib/csv";
 
 function initials(name: string) {
   return name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
@@ -36,10 +37,17 @@ export default function ContactTable({ contacts, onSelect, onSave }: { contacts:
   return (
     <div>
       {selected.size > 0 && (
-        <div className="bg-[#0f1b3d] text-white text-sm px-4 py-2.5 rounded-lg mb-3 flex items-center gap-3">
+        <div className="bg-[#0f1b3d] text-white text-sm px-4 py-2.5 rounded-lg mb-3 flex items-center gap-3 flex-wrap">
           <span>{selected.size} selected</span>
-          <button className="bg-white/20 px-3 py-1 rounded-md text-xs font-medium">Add to Sequence</button>
-          <button className="bg-white/20 px-3 py-1 rounded-md text-xs font-medium">Export CSV</button>
+          <button onClick={() => {
+            const picked = contacts.filter((c) => selected.has(c.id));
+            downloadCsv(`contacts-${new Date().toISOString().slice(0, 10)}.csv`, contactsToCsv(picked));
+          }} className="bg-white/20 px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 hover:bg-white/30">
+            <Download className="w-3.5 h-3.5" /> Export CSV
+          </button>
+          <a href="/sequences" className="bg-white/20 px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 hover:bg-white/30">
+            <MailPlus className="w-3.5 h-3.5" /> Add to Sequence
+          </a>
           <button onClick={() => setSelected(new Set())} className="ml-auto text-xs underline">Clear</button>
         </div>
       )}
